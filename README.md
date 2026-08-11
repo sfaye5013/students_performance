@@ -12,7 +12,6 @@ et Decision Tree) est sauvegardé dans `models/`.
 ```
 .
 ├── app.py                  # Application Streamlit (interface + inférence)
-├── train.py                # Entraînement des modèles + export des artefacts
 ├── requirements.txt        # Dépendances Python
 ├── data/
 │   └── Student_Performance.csv   # Jeu de données brut utilisé pour l'entraînement
