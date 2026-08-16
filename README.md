@@ -12,6 +12,11 @@ et Decision Tree) est sauvegardé dans `models/`.
 ```
 .
 ├── app.py                  # Application Streamlit (interface + inférence)
+<<<<<<< HEAD
+=======
+├── crypt.py                # Classe Crypt : chiffrement homomorphe (CKKS/TenSEAL)
+├── train.py                # Entraînement des modèles + export des artefacts
+>>>>>>> b9f45cc (crypto)
 ├── requirements.txt        # Dépendances Python
 ├── data/
 │   └── Student_Performance.csv   # Jeu de données brut utilisé pour l'entraînement
@@ -58,6 +63,48 @@ L'application propose deux modes :
   ordre, les colonnes `Hours Studied, Previous Scores, Extracurricular
   Activities, Sleep Hours, Sample Question Papers Practiced`, et télécharger
   le fichier avec la colonne `Performance Index Prédit` ajoutée.
+
+## Chiffrement homomorphe des données (TenSEAL / CKKS)
+
+Une case à cocher **🔒 Chiffrer les données** (disponible dans les deux
+onglets) permet d'effectuer la prédiction sans jamais exposer les valeurs en
+clair au modèle :
+
+1. `Crypt.encrypt` (classe définie dans `crypt.py`, basée sur
+   [TenSEAL](https://github.com/OpenMined/TenSEAL), schéma CKKS) chiffre le
+   vecteur de caractéristiques côté client et le lie à un contexte
+   **public** (sans clé secrète).
+2. Le "modèle" (`model_predict_chiffre` dans `app.py`) calcule la
+   normalisation et la prédiction (produit scalaire avec les coefficients du
+   modèle linéaire) directement sur ce vecteur chiffré, sans jamais le
+   déchiffrer — et sans même en avoir la possibilité.
+3. `Crypt.decrypt` déchiffre le résultat côté client à l'aide de la clé
+   secrète (conservée en mémoire de session, jamais transmise au modèle).
+
+Cette approche ne fonctionne que pour un modèle **linéaire** (attributs
+`coef_`/`intercept_`, ex. régression linéaire/Ridge/Lasso, comme le modèle
+actuellement sélectionné) : un Decision Tree, non linéaire, ne peut pas être
+évalué sur des données chiffrées de cette façon.
+
+### Flux en 3 étapes (onglets dédiés)
+
+Pour bien matérialiser la séparation client / modèle, trois onglets
+permettent de piloter chaque étape indépendamment, en faisant circuler les
+données chiffrées sous forme de texte base64 (copier-coller ou fichier
+`.txt`) :
+
+1. **🔒 Chiffrer** : saisir les caractéristiques d'un étudiant, obtenir les
+   données chiffrées (base64), à copier ou télécharger.
+2. **🧮 Prédire (sur chiffré)** : coller/importer des données chiffrées en
+   entrée ; le modèle calcule la prédiction directement dessus et renvoie un
+   résultat lui-même chiffré (base64), sans jamais voir de valeur en clair.
+3. **🔓 Déchiffrer** : coller/importer le résultat chiffré pour obtenir
+   l'indice de performance prédit en clair, à l'aide de la clé secrète
+   conservée dans la session.
+
+Les champs de chaque onglet sont pré-remplis automatiquement avec le
+résultat de l'étape précédente, mais acceptent aussi tout texte base64 ou
+fichier `.txt` collé/importé manuellement.
 
 ## Déploiement (Streamlit Community Cloud)
 
